@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -1112,34 +1111,22 @@ func captureOutput(t *testing.T, fn func()) (string, string) {
 	return stdout, stderr
 }
 
-// captureFile drains the pipe while fn runs, so output larger than the pipe
-// buffer (as small as 8 KiB in some containers) cannot block fn forever.
+// captureFile uses a file rather than a pipe, whose buffer (as small as 8 KiB
+// in some containers) would block fn once its output filled it.
 func captureFile(t *testing.T, target **os.File, fn func()) string {
 	t.Helper()
-	old := *target
-	read, write, err := os.Pipe()
+	file, err := os.CreateTemp(t.TempDir(), "capture-*")
 	if err != nil {
 		t.Fatal(err)
 	}
-	*target = write
+	defer file.Close()
+	old := *target
+	*target = file
 	defer func() { *target = old }()
 
-	var output []byte
-	done := make(chan error, 1)
-	go func() {
-		var err error
-		output, err = io.ReadAll(read)
-		done <- err
-	}()
-
 	fn()
-	if err := write.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := <-done; err != nil {
-		t.Fatal(err)
-	}
-	if err := read.Close(); err != nil {
+	output, err := os.ReadFile(file.Name())
+	if err != nil {
 		t.Fatal(err)
 	}
 	return string(output)
