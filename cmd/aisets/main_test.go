@@ -686,6 +686,10 @@ func TestParseUIOptionsAcceptsFlagsAfterProjects(t *testing.T) {
 func TestCurrentUIStateRemembersPortAndRespectsExplicitFlags(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(root, "cache"))
+	// The devcontainer sets these, and they take precedence over remembered state.
+	for _, key := range []string{"AISETS_UI_HOST", "AISETS_PORT", "AISETS_UI_BASE_PATH"} {
+		t.Setenv(key, "")
+	}
 
 	remembered := uiOptions{host: "127.0.0.1", port: 3003, basePath: "/studio"}
 	if err := writeCurrentUIState(remembered); err != nil {
