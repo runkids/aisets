@@ -8,13 +8,15 @@ ARG TARGETOS
 ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w -X main.version=docker" -o /aisets ./cmd/aisets
 
-FROM node:22-bookworm AS ui-builder
+FROM --platform=$BUILDPLATFORM node:22-bookworm AS ui-builder
 ARG PNPM_VERSION=10.28.0
+RUN npm install -g pnpm@${PNPM_VERSION}
 WORKDIR /src/ui
-COPY ui/package.json ui/pnpm-lock.yaml ui/tsconfig.json ui/vite.config.ts ui/index.html ./
+COPY ui/package.json ui/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY ui/tsconfig.json ui/vite.config.ts ui/index.html ./
 COPY ui/public ./public
 COPY ui/src ./src
-RUN npm install -g pnpm@${PNPM_VERSION} && pnpm install --frozen-lockfile
 RUN pnpm run build
 
 FROM rust:1-bookworm AS imgtools-builder
