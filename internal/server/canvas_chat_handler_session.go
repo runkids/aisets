@@ -32,9 +32,9 @@ type canvasChatSession struct {
 	modelName    string
 
 	// Skill/tool config
-	selectedSkillIDs      []string
-	photoStagingWorkflow  bool
-	usingNativeTools      bool
+	selectedSkillIDs     []string
+	photoStagingWorkflow bool
+	usingNativeTools     bool
 
 	// Prompt state (mutated across loops)
 	systemPrompt  string

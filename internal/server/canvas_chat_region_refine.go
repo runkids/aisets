@@ -321,4 +321,3 @@ func bestCanvasColorComponent(components []canvasColorComponent, region canvasRe
 	}
 	return best, !math.IsInf(bestScore, 1)
 }
-

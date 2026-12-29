@@ -39,7 +39,7 @@ func TestResolveReferenceKinds(t *testing.T) {
 func TestResolveWithImportAliases(t *testing.T) {
 	root := t.TempDir()
 	aliases := map[string]string{
-		"@acme/shared-ui":  "packages/shared-ui",
+		"@acme/shared-ui":     "packages/shared-ui",
 		"@acme/design-tokens": "packages/design-tokens",
 	}
 	tests := []struct {
