@@ -1095,91 +1095,52 @@ func resolvedTempDir(t *testing.T) string {
 
 func captureStderr(t *testing.T, fn func()) string {
 	t.Helper()
-	old := os.Stderr
-	read, write, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	os.Stderr = write
-	defer func() { os.Stderr = old }()
-
-	fn()
-	if err := write.Close(); err != nil {
-		t.Fatal(err)
-	}
-	bytes, err := io.ReadAll(read)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := read.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return string(bytes)
+	return captureFile(t, &os.Stderr, fn)
 }
 
 func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()
-	old := os.Stdout
+	return captureFile(t, &os.Stdout, fn)
+}
+
+func captureOutput(t *testing.T, fn func()) (string, string) {
+	t.Helper()
+	var stderr string
+	stdout := captureStdout(t, func() {
+		stderr = captureStderr(t, fn)
+	})
+	return stdout, stderr
+}
+
+// captureFile drains the pipe while fn runs, so output larger than the pipe
+// buffer (as small as 8 KiB in some containers) cannot block fn forever.
+func captureFile(t *testing.T, target **os.File, fn func()) string {
+	t.Helper()
+	old := *target
 	read, write, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
 	}
-	os.Stdout = write
-	defer func() { os.Stdout = old }()
+	*target = write
+	defer func() { *target = old }()
+
+	var output []byte
+	done := make(chan error, 1)
+	go func() {
+		var err error
+		output, err = io.ReadAll(read)
+		done <- err
+	}()
 
 	fn()
 	if err := write.Close(); err != nil {
 		t.Fatal(err)
 	}
-	bytes, err := io.ReadAll(read)
-	if err != nil {
+	if err := <-done; err != nil {
 		t.Fatal(err)
 	}
 	if err := read.Close(); err != nil {
 		t.Fatal(err)
 	}
-	return string(bytes)
-}
-
-func captureOutput(t *testing.T, fn func()) (string, string) {
-	t.Helper()
-	oldStdout := os.Stdout
-	oldStderr := os.Stderr
-	stdoutRead, stdoutWrite, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	stderrRead, stderrWrite, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	os.Stdout = stdoutWrite
-	os.Stderr = stderrWrite
-	defer func() {
-		os.Stdout = oldStdout
-		os.Stderr = oldStderr
-	}()
-
-	fn()
-	if err := stdoutWrite.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := stderrWrite.Close(); err != nil {
-		t.Fatal(err)
-	}
-	stdoutBytes, err := io.ReadAll(stdoutRead)
-	if err != nil {
-		t.Fatal(err)
-	}
-	stderrBytes, err := io.ReadAll(stderrRead)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := stdoutRead.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if err := stderrRead.Close(); err != nil {
-		t.Fatal(err)
-	}
-	return string(stdoutBytes), string(stderrBytes)
+	return string(output)
 }
