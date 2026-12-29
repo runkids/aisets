@@ -170,4 +170,3 @@ func canvasPerAssetTextParam(params map[string]any, assetID string, field string
 	value, _ := params[field].(string)
 	return value
 }
-

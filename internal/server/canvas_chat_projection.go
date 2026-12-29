@@ -194,4 +194,3 @@ func canvasDuplicateCopiesFromResult(values map[string]any) []canvasProjectedDup
 	}
 	return copies
 }
-
