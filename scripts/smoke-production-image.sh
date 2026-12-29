@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts a production image and checks that it can serve, scan, and convert.
 # Usage: scripts/smoke-production-image.sh <image>
+# Needs Chrome; set CHROME when it is not on PATH as google-chrome.
 set -euo pipefail
 
 image="${1:?usage: $(basename "$0") <image>}"
@@ -34,6 +35,15 @@ curl -sSf -m 5 -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors "$base
 echo "ok  server started"
 
 expect_type / text/html
+
+# A bundle that throws on load still serves index.html, but #root stays empty.
+dom="$("${CHROME:-google-chrome}" --headless --no-sandbox --disable-gpu --log-level=3 --virtual-time-budget=10000 --dump-dom "$base/")"
+if [[ "$dom" != *'id="root"'* || "$dom" == *'<div id="root"></div>'* ]]; then
+  echo "GET /: the page is blank in a browser" >&2
+  exit 1
+fi
+echo "ok  / renders"
+
 expect_type /favicon.png image/png
 expect_type /brand/aisets-logo.png image/png
 

@@ -116,11 +116,17 @@ function localeChunkFromModuleId(id: string): string | undefined {
 
 function appChunkFromModuleId(id: string): string | undefined {
   const normalizedId = normalizeModuleId(id);
+  const uiRoot = normalizeModuleId(__dirname);
+
+  // Match below ui/ only: the checkout path itself can contain a matcher, as
+  // /src/ui does in the production image.
+  if (!normalizedId.startsWith(`${uiRoot}/`)) return undefined;
+  const modulePath = normalizedId.slice(uiRoot.length);
 
   for (const [chunkName, matchers] of Object.entries(appChunkGroups)) {
     const matches = matchers.some((matcher) => {
-      if (matcher.endsWith("/")) return normalizedId.includes(matcher);
-      return normalizedId.endsWith(matcher);
+      if (matcher.endsWith("/")) return modulePath.startsWith(matcher);
+      return modulePath === matcher;
     });
 
     if (matches) return chunkName;
