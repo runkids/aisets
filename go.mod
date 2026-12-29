@@ -1,6 +1,6 @@
 module aisets
 
-go 1.25.5
+go 1.26.12
 
 require (
 	github.com/corona10/goimagehash v1.1.0
